@@ -1,0 +1,59 @@
+{
+  "@context": "https://schema.org",
+  "@type": "Dataset",
+  "name": "Ivitskiy Ads Lab Google Ads Panel & Benchmark Compilation 2026",
+  "alternateName": "Google Ads Panel and Benchmark Compilation 2026 Open Research Dataset",
+  "description": "Two-part open dataset: (1) an aggregated k-anonymous panel of 157 real managed Google Ads accounts (2018-2026) publishing the Smart Bidding target achievement gap (achieved vs July-2026 target snapshot) and the tracked wasted spend rate (share of visible search-terms spend with zero attributed conversions), plus panel CTR/CPC distributions; (2) an industry benchmark compilation of 1,516 published values from 12 publisher families with source URL and exact quote per value. Convenience panel, not a representative sample; see README methodology.",
+  "url": "https://ivitskiy.com/blog/en/google-ads-benchmarks-2026/",
+  "sameAs": [
+    "https://huggingface.co/datasets/ivitskiy/google-ads-benchmark-2026",
+    "https://github.com/ivitskiy/google-ads-benchmark-2026"
+  ],
+  "identifier": [
+    "https://huggingface.co/datasets/ivitskiy/google-ads-benchmark-2026"
+  ],
+  "keywords": [
+    "Google Ads",
+    "PPC benchmarks",
+    "CPC by industry",
+    "CTR by industry",
+    "Smart Bidding",
+    "target CPA",
+    "target ROAS",
+    "wasted ad spend",
+    "search advertising"
+  ],
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "isAccessibleForFree": true,
+  "creator": {
+    "@type": "Person",
+    "name": "Igor Ivitskiy",
+    "sameAs": [
+      "https://orcid.org/0000-0002-9749-6414",
+      "https://ivitskiy.com",
+      "https://www.linkedin.com/in/ivitskiy/"
+    ]
+  },
+  "temporalCoverage": "2018-01-01/2026-07-01",
+  "spatialCoverage": "Global (Eastern Europe and international accounts)",
+  "distribution": [
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "text/csv",
+      "contentUrl": "https://huggingface.co/datasets/ivitskiy/google-ads-benchmark-2026"
+    },
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "text/csv",
+      "contentUrl": "https://github.com/ivitskiy/google-ads-benchmark-2026"
+    },
+    {
+      "@type": "DataDownload",
+      "encodingFormat": "text/csv",
+      "contentUrl": "https://ivitskiy.com/blog/en/google-ads-benchmarks-2026/"
+    }
+  ],
+  "version": "1.0",
+  "datePublished": "2026-09-21",
+  "citation": "Ivitskiy, I. (2026). Ivitskiy Ads Lab Google Ads Panel & Benchmark Compilation 2026 (Version 1.0) [Data set]. Hugging Face. https://huggingface.co/datasets/ivitskiy/google-ads-benchmark-2026"
+}

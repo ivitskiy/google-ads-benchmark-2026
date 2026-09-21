@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+message: "If you use this dataset, please cite it as below."
+type: dataset
+title: "Ivitskiy Ads Lab Google Ads Panel & Benchmark Compilation 2026"
+authors:
+  - family-names: "Ivitskiy"
+    given-names: "Igor"
+    orcid: "https://orcid.org/0000-0002-9749-6414"
+version: "1.0"
+date-released: 2026-07-11
+license: CC-BY-4.0
+url: "https://ivitskiy.com/blog/en/google-ads-benchmarks-2026/"
+repository-artifact: "https://huggingface.co/datasets/ivitskiy/google-ads-benchmark-2026"
+repository-code: "https://github.com/ivitskiy/google-ads-benchmark-2026"
+keywords:
+  - Google Ads
+  - PPC
+  - benchmarks
+  - smart bidding
+  - wasted ad spend
+  - digital advertising
+abstract: >
+  Aggregated k-anonymous Google Ads performance benchmarks from USD 16.8M of
+  managed ad spend (2018-2026), including two metrics absent from public
+  benchmark reports: the Smart Bidding promise gap (achieved vs. target CPA/ROAS)
+  and the wasted spend rate (share of search budget on zero-converting queries),
+  plus a source-attributed compilation of published industry benchmarks 2020-2026.

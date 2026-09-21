@@ -1,0 +1,3 @@
+period,target_kind,n_campaigns,n_advertisers,cost_usd_covered_rounded_50k,miss_ratio_median,miss_ratio_q1,miss_ratio_q3,pct_missing_by_20,pct_hitting_target
+2026JanMay,tCPA,239,23,750000.0,1.029,0.813,1.325,33.5,47.3
+2026JanMay,tROAS,64,15,100000.0,0.959,0.765,1.463,31.3,56.3

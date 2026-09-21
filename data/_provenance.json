@@ -1,0 +1,37 @@
+{
+ "k_threshold": 5,
+ "generated": "2026-07-10",
+ "notes": [],
+ "panel_ctr_cpc_by_vertical_year.csv": {
+  "rows": 20,
+  "note": "Search, аккаунт-год ≥1000 impr/≥100 кликов; квартили только n≥15 (анти-утечка); n публикуется на вертикаль за всё окно (анти-differencing)"
+ },
+ "panel_ctr_cpc_seasonality.csv": {
+  "rows": 58,
+  "note": "Пул 2022–2026H1; per-cell n скрыт (анти-differencing)"
+ },
+ "smart_bidding_promise_gap.csv": {
+  "rows": 2,
+  "note": "miss_ratio: achieved/target (tCPA) либо target/achieved (tROAS); >1 = промах; квартили только n≥15; квартили тут — распределение КАМПАНИЙ, но порог держим по сущностям"
+ },
+ "smart_bidding_promise_gap_by_vertical.csv": {
+  "rows": 2,
+  "note": ""
+ },
+ "wasted_spend_rate.csv": {
+  "rows": 5,
+  "note": "tracked_waste = доля ОТСЛЕЖЕННОГО терм-спенда с нулём конверсий; окна 2023-2025; cost_usd_covered убран из вертикалей (кит-защита, Gemini BLOCKER №2); pooled только n≥10; квартили n≥15"
+ },
+ "../meta/brand_traffic_share_DRAFT.csv": {
+  "rows": 6,
+  "note": "Бренд-детекция: вхождение доменного токена аккаунта в термин (без пробелов)"
+ },
+ "panel_device_mix_search.csv": {
+  "rows": 11,
+  "note": "2024–2026H1; per-cell n скрыт; пол n≥7"
+ },
+ "smart_bidding_promise_gap_advertiser_level.csv": {
+  "rows": 2,
+  "note": "Единица = рекламодатель (медиана его кампаний); ответ на атаку «кампании ≠ аккаунты»"
+ }
+}

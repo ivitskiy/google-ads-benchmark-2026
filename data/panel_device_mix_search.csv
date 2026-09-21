@@ -1,0 +1,12 @@
+vertical,device,n_advertisers_total_window,cost_share_pct_median
+b2b-industrial,DESKTOP,7,34.4
+b2b-industrial,MOBILE,7,64.4
+b2b-industrial,TABLET,7,1.3
+ecommerce,CONNECTED_TV,22,0.0
+ecommerce,DESKTOP,22,16.8
+ecommerce,MOBILE,22,82.6
+ecommerce,OTHER,22,0.0
+ecommerce,TABLET,22,0.9
+home-services,DESKTOP,7,17.8
+home-services,MOBILE,7,77.4
+home-services,TABLET,7,2.6
