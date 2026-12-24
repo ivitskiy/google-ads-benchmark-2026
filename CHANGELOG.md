@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.0 documentation update (2026-12-24)
+
+* `docs/SENSITIVITY.md` and `eda/sensitivity_loo_warehouse.py`: advertiser labels and exact shares of a single advertiser are no longer reported; the stable / sensitive / flips verdicts, the single-advertiser-dominated flag and all estimates are unchanged. CSV bytes and dataset version 1.0 are unchanged.
+
 ## v1.0 public release (2026-09-21)
 
 * Published on Hugging Face (https://huggingface.co/datasets/ivitskiy/google-ads-benchmark-2026) and GitHub (https://github.com/ivitskiy/google-ads-benchmark-2026); canonical page https://ivitskiy.com/blog/en/google-ads-benchmarks-2026/. CSV bytes unchanged from v1.0 (hashes in docs/REPRODUCE.md).

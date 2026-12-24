@@ -6,18 +6,16 @@ warehouse (`corpus.duckdb`) using the SAME selection rules as etl/dataset_build.
 (family collapse, k=5, vertical floors, windows, tracked-terms waste, miss_ratio),
 then deletes one advertiser entity at a time (all of its accounts, campaigns and
 search terms) and reports min / max / maximum relative shift / largest mover /
-verdict per cell, plus spend concentration (top-1 share, HHI, >50% = dominated).
+verdict per cell, plus a yes/no spend-dominance label (one advertiser > 50 %).
 
 Run:
     python3 eda/sensitivity_loo_warehouse.py            # rewrite the WAREHOUSE block in docs/SENSITIVITY.md
     python3 eda/sensitivity_loo_warehouse.py --check    # recompute and compare, write nothing
-    python3 eda/sensitivity_loo_warehouse.py --reveal   # print pseudonym -> entity map to stdout ONLY (owner use)
 
 Requires the `duckdb` Python package and the private warehouse. Nothing that
 identifies an advertiser is ever written to disk: the document receives
-pseudonyms (A01, A02, ...) and aggregates only. Pseudonyms are deterministic
-(sha256 order of the entity key), so the same advertiser keeps the same label
-across tables and across runs on the same warehouse.
+aggregates only, with no advertiser labels (not even pseudonyms) and no exact
+spend or campaign shares of a single advertiser.
 
 Verdict rule (docs/SENSITIVITY.md, "Specified calculation"): with full estimate T
 and each retained estimate T_minus_i, movement = max|T_minus_i - T| / |T|.
@@ -31,7 +29,6 @@ from __future__ import annotations
 import argparse
 import csv
 import datetime as dt
-import hashlib
 import math
 import os
 import statistics
@@ -266,13 +263,7 @@ def concentration(rows):
             "top3": sum(shares[:3]), "hhi": sum(s * s for s in shares), "dominated": shares[0] > DOMINANT}
 
 
-# ── pseudonyms and published references ──────────────────────────────────────
-def pseudonyms(entities):
-    ordered = sorted(entities, key=lambda e: hashlib.sha256(e.encode("utf-8")).hexdigest())
-    width = max(2, len(str(len(ordered))))
-    return {e: f"A{i:0{width}d}" for i, e in enumerate(ordered, 1)}
-
-
+# ── published references ────────────────────────────────────────────────────
 def read_csv(name):
     with (DATA / name).open(encoding="utf-8", newline="") as fh:
         return list(csv.DictReader(fh))
@@ -381,18 +372,14 @@ def table(headers, rows):
 class Report:
     """Collects rows, verdict tallies and the norm/case list for the RU summary."""
 
-    def __init__(self, pseudo):
-        self.pseudo = pseudo
+    def __init__(self):
         self.tally = {"stable": 0, "sensitive": 0, "flip": 0, "na": 0, "rows": 0}
-        self.cells, self.dominated_cells = set(), {}   # cell -> top-1 pseudonym
+        self.cells, self.dominated_cells = set(), {}   # cell -> top-1 entity (memory only)
         self.lines = []      # dicts for the RU summary
         self.claims = []
 
     def movers_text(self, movers):
-        names = [self.pseudo[e] for e in movers]
-        if len(names) <= 3:
-            return ", ".join(names)
-        return f"tie: {len(names)} entities ({', '.join(names[:3])}, …)"
+        return "1 entity" if len(movers) == 1 else f"{len(movers)} entities"
 
     def row(self, group, cell, metric, kind, n, pub, full, summary, conc, refs_note="", floor_note=""):
         self.tally["rows"] += 1
@@ -410,9 +397,8 @@ class Report:
         dominated = bool(conc and conc["dominated"])
         notes = []
         if dominated:
-            notes.append(f"single-advertiser-dominated: {self.pseudo[conc['top1_entity']]} = "
-                         f"{100*conc['top1']:.0f} % of cell spend")
-            self.dominated_cells[(group, cell)] = self.pseudo[conc["top1_entity"]]
+            notes.append("single-advertiser-dominated")
+            self.dominated_cells[(group, cell)] = conc["top1_entity"]
         if kind == "pct" and group in ("gapadv",):
             notes.append(f"share of {n} advertisers: one advertiser = {100/n:.1f} pp")
         if floor_note:
@@ -450,7 +436,7 @@ class Report:
 
 
 HEAD = ["Cell", "Metric", "n (entities)", "Published v1.0", "Full (warehouse today)", "LOO min", "LOO max",
-        "Max rel. shift", "Largest mover", "Verdict", "Notes"]
+        "Max rel. shift", "Largest movers (count)", "Verdict", "Notes"]
 
 
 # ── analyses ─────────────────────────────────────────────────────────────────
@@ -527,8 +513,7 @@ def analyse_gap(gap, rep, pub):
             s = summarize(full, outs, refs=refs)
             camp_rows.append(rep.row("gap", f"2026JanMay / {kind}", metric, kd, n,
                                      pub.get(("gap", kind, pubkey[metric])), full, s, conc,
-                                     refs_note=f"{ncamp} campaigns; largest advertiser holds "
-                                               f"{100*max(sum(1 for x in rows if x['entity']==e) for e in {x['entity'] for x in rows})/ncamp:.0f} % of campaigns"))
+                                     refs_note=f"{ncamp} campaigns"))
         # advertiser level: entity median first
         est_adv = {
             "entity_miss_ratio_median": ("ratio", lambda rr: median(entity_medians(rr, "ratio")), [("1.0 (on target)", 1.0)]),
@@ -605,14 +590,13 @@ def analyse_panel(panel, rep, pub, refs):
     return out
 
 
-def concentration_table(waste, gap, panel, pseudo):
+def concentration_table(waste, gap, panel):
     rows = []
     def add(cell, recs):
         c = concentration(recs)
         if not c:
             return
-        rows.append([cell, c["n"], f"{100*c['top1']:.0f} %", f"{100*c['top3']:.0f} %", f"{c['hhi']:.2f}",
-                     pseudo[c["top1_entity"]], "single-advertiser-dominated" if c["dominated"] else "—"])
+        rows.append([cell, c["n"], "single-advertiser-dominated" if c["dominated"] else "—"])
     add("waste / ALL", waste)
     for v in sorted({r["vertical"] for r in waste}):
         recs = [r for r in waste if r["vertical"] == v]
@@ -628,18 +612,17 @@ def concentration_table(waste, gap, panel, pseudo):
         recs = [r for r in panel if r["vertical"] == v and r["year"] == y]
         if len({r["entity"] for r in recs}) >= K:
             add(f"panel / {v} / {y}", recs)
-    return table(["Cell", "n", "Top-1 spend share", "Top-3", "HHI (0–1)", "Top-1 advertiser", "Label"], rows)
+    return table(["Cell", "n", "Label"], rows)
 
 
 def whale_text(rep):
-    """Which pseudonym dominates the most cells (spend basis)."""
+    """In how many dominated cells the same large advertiser leads (spend basis)."""
     counts = {}
     for p in rep.dominated_cells.values():
         counts[p] = counts.get(p, 0) + 1
     if not counts:
         return ""
-    top = max(counts, key=counts.get)
-    return f" (the same advertiser {top} is the top-1 spender in {counts[top]} of them)"
+    return f" (one large advertiser is the top-1 spender in {max(counts.values())} of them)"
 
 
 SHORT_METRIC = {
@@ -663,12 +646,8 @@ def status_ru(line):
         return f"КЕЙС — переворот ({refs}; n={n})"
     if st == "sensitive":
         return f"КЕЙС — сдвиг {rel_txt} (n={n})"
-    dom = f", dominated {100*line['conc']['top1']:.0f} % у {rep_pseudo(line)}" if line["dominated"] else ""
+    dom = ", dominated: один крупный рекламодатель" if line["dominated"] else ""
     return f"норма (сдвиг {rel_txt}, n={n}{dom})"
-
-
-def rep_pseudo(line):
-    return line["conc"]["top1_pseudo"]
 
 
 def ru_findings(rep):
@@ -682,7 +661,7 @@ def ru_findings(rep):
         parts.append("Сдвиг ≥10 %: " + "; ".join(
             f"{l['cell']} ({SHORT_METRIC.get(l['metric'], l['metric'])})" for l in sens) + ".")
     parts.append(f"Ячейки с одним плательщиком >50 % расходов: {len(rep.dominated_cells)} из {len(rep.cells)}"
-                 f"{whale_text(rep).replace('the same advertiser', 'один и тот же клиент').replace('is the top-1 spender in', 'лидирует в').replace('of them', 'из них')}. "
+                 f"{whale_text(rep).replace('one large advertiser', 'один крупный рекламодатель').replace('is the top-1 spender in', 'лидирует в').replace('of them', 'из них')}. "
                  "Для медиан это не смещает число (медиана не взвешена), но для pooled/взвешенных и для любых "
                  "«по вертикали» формулировок это кейс одного клиента, не норма.")
     return " ".join(parts)
@@ -690,9 +669,6 @@ def ru_findings(rep):
 
 def norm_case_summary(rep):
     """Ten lines: which numbers can be called a sample norm, which only a case."""
-    for l in rep.lines:
-        if l["conc"]:
-            l["conc"]["top1_pseudo"] = rep.pseudo[l["conc"]["top1_entity"]]
     groups = {}
     for l in rep.lines:
         groups.setdefault(l["group"], []).append(l)
@@ -720,17 +696,17 @@ def norm_case_summary(rep):
                  f"{t['sensitive']}, переворот {t['flip']}, не вычислимо {t['na']}; dominated ячеек "
                  f"{len(rep.dominated_cells)}. Правило цитирования: «норма выборки» = устойчиво и без переворота "
                  f"(медиану можно называть даже в dominated-ячейке, pooled — нет); всё помеченное КЕЙС публиковать "
-                 f"как кейс с n и долей лидера, не как норму.")
+                 f"как кейс с n, не как норму.")
     return "\n".join(lines)
 
 
 # ── document assembly ────────────────────────────────────────────────────────
-def build_block(db, duck_version, cap, waste, gap, panel, pseudo, pub, refs):
-    rep = Report(pseudo)
+def build_block(db, duck_version, cap, waste, gap, panel, pub, refs):
+    rep = Report()
     waste_rows = analyse_waste(waste, rep, pub)
     camp_rows, adv_rows, vert_rows = analyse_gap(gap, rep, pub)
     panel_rows = analyse_panel(panel, rep, pub, refs)
-    conc_tbl = concentration_table(waste, gap, panel, pseudo)
+    conc_tbl = concentration_table(waste, gap, panel)
     t = rep.tally
     mtime = dt.datetime.fromtimestamp(db.stat().st_mtime).strftime("%Y-%m-%d")
     parts = [
@@ -743,7 +719,7 @@ def build_block(db, duck_version, cap, waste, gap, panel, pseudo, pub, refs):
         f"{GAP_WINDOW[0]} to {GAP_WINDOW[1]} with 5+ conversions per campaign, panel search CTR/CPC per entity-year "
         f"(1000+ impressions, 100+ clicks) with months capped at {cap} (2026 = H1 as in the dictionary). "
         "Deleting an advertiser removes every account, campaign and search term of that entity. "
-        "Pseudonyms A01… are stable within this report and are never mapped to names in any file.",
+        "Advertisers are not labelled, not even by pseudonym; exact shares of a single advertiser are withheld.",
         "",
         "**Reading the tables.** *Published v1.0* is the shipped CSV; *Full* is today's recomputation from the "
         "warehouse. The warehouse has moved since the July 2026 build (refreshed accounts, target snapshot, "
@@ -762,7 +738,7 @@ def build_block(db, duck_version, cap, waste, gap, panel, pseudo, pub, refs):
         f"Sensitive (≥10 %): **{t['sensitive']}**. Flips conclusion: **{t['flip']}**. Not assessable: **{t['na']}**. "
         f"Single-advertiser-dominated cells: **{len(rep.dominated_cells)}** of {len(rep.cells)}"
         f"{whale_text(rep)}. Advertiser entities in scope: "
-        f"{len(pseudo)} (waste {len({r['entity'] for r in waste})}, promise gap "
+        f"{len({r['entity'] for rr in (waste, gap, panel) for r in rr})} (waste {len({r['entity'] for r in waste})}, promise gap "
         f"{len({r['entity'] for r in gap})}, panel 2025/2026 {len({r['entity'] for r in panel})}).",
         "",
         "### 1. `wasted_spend_rate.csv` — tracked zero-conversion share (entity level, windows 2023–2025)",
@@ -795,18 +771,18 @@ def build_block(db, duck_version, cap, waste, gap, panel, pseudo, pub, refs):
         "",
         "### 6. Headline claims under every deletion",
         "",
-        table(["Claim", "Holds on full sample", "Holds under every deletion", "Breaker(s)", "Values"],
+        table(["Claim", "Holds on full sample", "Holds under every deletion", "Breakers (count)", "Values"],
               rep.claims),
         "",
-        "### 7. Spend concentration per cell (after family collapse)",
+        "### 7. Spend dominance per cell (after family collapse)",
         "",
         conc_tbl,
         "",
         "### RU-резюме",
         "",
         "Проверка «убери одного рекламодателя» сделана прямо на приватном складе по правилам ETL, а не по "
-        "опубликованным CSV (там идентификаторов нет). Псевдонимы A01… одинаковы во всех таблицах, имён нигде "
-        "нет. Столбец «Published v1.0» — что лежит в датасете, «Full» — пересчёт сегодня; склад с июля "
+        "опубликованным CSV (там идентификаторов нет). Рекламодатели не названы даже условными кодами, точные "
+        "доли одного рекламодателя не публикуются. Столбец «Published v1.0» — что лежит в датасете, «Full» — пересчёт сегодня; склад с июля "
         "обновился, поэтому часть чисел разошлась (помечено `drift`) — это отдельный вывод: релиз v1.0 уже "
         "не воспроизводится байт-в-байт, нужна заморозка снапшота склада перед публикацией.",
         "",
@@ -842,20 +818,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--db", type=Path, default=DEFAULT_DB, help="private warehouse (duckdb)")
     parser.add_argument("--check", action="store_true", help="recompute and compare with the doc, write nothing")
-    parser.add_argument("--reveal", action="store_true", help="print pseudonym -> entity map to stdout only")
     parser.add_argument("--panel-cap", default="2026-06-30", help="last month included in the panel (2026 = H1)")
     args = parser.parse_args()
     con, duck_version = connect(args.db.expanduser())
     build_entities(con)
     waste, gap, panel = fetch_waste(con), fetch_gap(con), fetch_panel(con, args.panel_cap)
     con.close()
-    entities = {r["entity"] for r in waste} | {r["entity"] for r in gap} | {r["entity"] for r in panel}
-    pseudo = pseudonyms(entities)
-    if args.reveal:
-        for e, p in sorted(pseudo.items(), key=lambda kv: kv[1]):
-            print(p, e)
-        return
-    block = build_block(args.db.expanduser(), duck_version, args.panel_cap, waste, gap, panel, pseudo,
+    block = build_block(args.db.expanduser(), duck_version, args.panel_cap, waste, gap, panel,
                         published(), market_refs())
     write_doc(block, args.check)
 
