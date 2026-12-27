@@ -21,4 +21,4 @@
 * Panel CTR/CPC by vertical x year and by calendar month; device mix.
 * Industry meta-benchmark compilation with per-value source URL and quote; 30 headline values independently re-verified.
 * Privacy design: layered thresholds (5/10/15), entity family dedup, no per-cell counts, no vertical spend totals, PII-masked terms.
-* Two pre-release adversarial reviews (privacy + methodology) and a multi-model council review are incorporated; review-driven changes: quartile suppression for small cells, promise-gap window narrowed to Jan-May 2026, waste renamed tracked_waste, panel_ prefix on CTR/CPC files, advertiser-level promise gap added.
+* Two pre-release reviews (privacy and methodology) are incorporated; review-driven changes: quartile suppression for small cells, promise-gap window narrowed to Jan-May 2026, waste renamed tracked_waste, panel_ prefix on CTR/CPC files, advertiser-level promise gap added.
