@@ -9,6 +9,9 @@ Two things in one package. First, an aggregated, k-anonymous **panel** of real m
 License: **CC BY 4.0** (attribution required). Author: **Igor Ivitskiy**, PhD (ORCID [0000-0002-9749-6414](https://orcid.org/0000-0002-9749-6414)).
 
 <!-- credit-and-ai v1 -->
+
+See also: [Google Ads prices by trade, country and city](https://github.com/ivitskiy/google-ads-prices), live at https://ivitskiy.com/ad-prices — what a click and a real lead cost.
+
 ## Credit line (required by CC BY 4.0)
 
 If you quote or reuse any number from this dataset, add this line with the link:
