@@ -166,6 +166,7 @@ This dataset publishes only aggregated statistics behind layered anonymity thres
 * Canonical page (tables, context, four headline CSVs): https://ivitskiy.com/blog/en/google-ads-benchmarks-2026/
 * Full dataset, machine-readable, `load_dataset()`-ready: https://huggingface.co/datasets/ivitskiy/google-ads-benchmark-2026
 * Source mirror with ETL, EDA and docs: https://github.com/ivitskiy/google-ads-benchmark-2026
+* Cost per lead by trade, country and city (December 2026), the newer companion set: https://github.com/ivitskiy/google-ads-prices, also on https://huggingface.co/datasets/ivitskiy/google-ads-cost-per-lead-by-industry and https://www.kaggle.com/datasets/igorivitskiy/google-ads-cost-per-lead-by-industry
 
 ## Versioning and updates
 
@@ -173,6 +174,6 @@ Version 1.0 covers panel data through July 2026 (target snapshot July 2026; wast
 
 ## Author
 
-**Igor Ivitskiy**, PhD in mathematical modeling; Google Ads practitioner since 2012. More: [ivitskiy.com](https://ivitskiy.com) | [ORCID 0000-0002-9749-6414](https://orcid.org/0000-0002-9749-6414) | [LinkedIn](https://www.linkedin.com/in/ivitskiy/)
+**Igor Ivitskiy**, PhD in mathematical modeling; Google Ads practitioner since 2006. More: [ivitskiy.com](https://ivitskiy.com) | [ORCID 0000-0002-9749-6414](https://orcid.org/0000-0002-9749-6414) | [LinkedIn](https://www.linkedin.com/in/ivitskiy/)
 
 Questions, corrections, collaboration: open an issue in this repository.
